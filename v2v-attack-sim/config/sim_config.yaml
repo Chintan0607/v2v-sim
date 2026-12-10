@@ -1,0 +1,26 @@
+simulation:
+  num_vehicles: 10
+  dt: 0.1
+  road_length: 1000.0
+  comm_range: 300.0
+  min_speed: 14.0
+  max_speed: 28.0
+  lanes: [50.0, 65.0]
+  replay_buffer_max: 120
+
+plausibility:
+  max_implied_speed: 60.0
+  max_msg_per_tick: 5
+  max_speed_jump: 18.0
+
+ml_ids:
+  default_mode: "isolation_forest"
+  window_size: 10
+  warmup_rows: 120
+  score_threshold: 0.5
+  contamination: 0.1
+  model_dir: "models_store"
+
+export:
+  csv_path: "data/exports/v2v_dataset.csv"
+  parquet_path: "data/exports/v2v_dataset.parquet"

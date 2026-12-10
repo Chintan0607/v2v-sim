@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V2V Attack Simulator</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>V2V Attack Simulator</h1>
+      <p class="subtitle">V2V BSM kinematics, attack injection, plausibility rules, ML IDS &amp; dataset export</p>
+    </div>
+    <div class="status-group">
+      <span id="ws-status" class="badge badge-offline">Disconnected</span>
+      <span id="ml-status" class="badge badge-neutral">ML: Warming up</span>
+      <span id="tick-counter" class="badge badge-neutral">BSMs/tick: 0</span>
+      <span id="buf-counter" class="badge badge-neutral">Buffered: 0</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel canvas-panel">
+      <div class="panel-header">
+        <h2>Vertical Roadway &amp; V2V Beacon View</h2>
+        <div class="legend">
+          <span class="leg-item"><i class="dot dot-normal"></i> Normal Vehicle</span>
+          <span class="leg-item"><i class="dot dot-attacker"></i> Attacker Vehicle</span>
+          <span class="leg-item"><i class="ring ring-attack"></i> Ground-Truth Attack BSM</span>
+          <span class="leg-item"><i class="ring ring-ml"></i> ML Flagged BSM</span>
+        </div>
+      </div>
+      <div class="road-canvas-wrap">
+        <canvas id="road-canvas" width="380" height="560"></canvas>
+      </div>
+    </section>
+
+    <aside class="panel controls-panel">
+      <h2>Scenario Presets</h2>
+      <div class="preset-grid">
+        <button type="button" class="preset-btn" data-preset="baseline_highway">Baseline Highway</button>
+        <button type="button" class="preset-btn" data-preset="highway_flood">Highway Flood + Spoof</button>
+        <button type="button" class="preset-btn" data-preset="stealth_drift">Stealth GPS Drift</button>
+        <button type="button" class="preset-btn" data-preset="majority_takeover">51% Majority Takeover</button>
+        <button type="button" class="preset-btn" data-preset="multi_attack">Multi-Attack Storm</button>
+      </div>
+
+      <h2 class="section-gap">Attack Toggles</h2>
+      <div class="toggle-list">
+        <button type="button" class="attack-btn" data-attack="sybil">
+          <span>Sybil Attack</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="pos_spoof">
+          <span>Position Spoof</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="dos_flood">
+          <span>DoS Beacon Flood</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="replay">
+          <span>Replay Attack</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="gps_drift">
+          <span>GPS Drift</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="blackhole">
+          <span>Blackhole Drop</span>
+          <span class="state-pill">OFF</span>
+        </button>
+        <button type="button" class="attack-btn" data-attack="majority_51">
+          <span>51% Attack</span>
+          <span class="state-pill">OFF</span>
+        </button>
+      </div>
+
+      <div class="params-section">
+        <h2>Simulation Parameters</h2>
+        <div class="param-grid">
+          <label class="param-field">
+            <span>Vehicles</span>
+            <input type="number" id="param-vehicles" min="2" max="100" step="1" value="10" />
+          </label>
+          <label class="param-field">
+            <span>Attackers</span>
+            <input type="number" id="param-attackers" min="1" max="50" step="1" value="2" />
+          </label>
+          <label class="param-field">
+            <span>Comm Range (m)</span>
+            <input type="number" id="param-range" min="20" max="2000" step="10" value="300" />
+          </label>
+          <label class="param-field">
+            <span>Min Speed (m/s)</span>
+            <input type="number" id="param-min-speed" min="0" max="60" step="1" value="14" />
+          </label>
+          <label class="param-field param-field-full">
+            <span>Max Speed (m/s)</span>
+            <input type="number" id="param-max-speed" min="1" max="80" step="1" value="28" />
+          </label>
+        </div>
+        <button type="button" id="apply-params-btn" class="secondary-btn">Apply Parameters</button>
+      </div>
+
+      <div class="actions">
+        <div class="model-switcher">
+          <span class="muted">Live ML Detector</span>
+          <div class="model-btn-group">
+            <button type="button" class="model-btn active" data-model="isolation_forest">
+              Isolation Forest
+            </button>
+            <button type="button" class="model-btn" data-model="random_forest">
+              Random Forest
+            </button>
+          </div>
+          <button type="button" id="save-model-btn" class="secondary-btn">Save Current ML Model</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="export-btn" class="primary-btn">Export Dataset</button>
+          <button type="button" id="reset-sim-btn" class="secondary-btn">Reset Sim</button>
+        </div>
+        <p id="status-msg" class="muted">Ready.</p>
+      </div>
+    </aside>
+
+    <section class="panel charts-panel">
+      <div class="panel-header">
+        <h2>BSM Rate &amp; Anomaly Trend</h2>
+        <div class="legend">
+          <span class="leg-item"><i class="dot dot-rate"></i> BSMs/tick</span>
+          <span class="leg-item"><i class="dot dot-attacker"></i> Attack BSMs</span>
+          <span class="leg-item"><i class="dot dot-ml"></i> ML Flagged</span>
+        </div>
+      </div>
+      <canvas id="trend-canvas" width="960" height="180"></canvas>
+    </section>
+
+    <section class="panel breakdown-panel">
+      <h2>Per-Attack Detection Breakdown (Tick)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Attack Type</th>
+              <th>BSMs</th>
+              <th>ML Flagged</th>
+              <th>Rule Flagged</th>
+            </tr>
+          </thead>
+          <tbody id="breakdown-tbody">
+            <tr><td colspan="4" class="muted">Waiting for telemetry...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel alerts-panel">
+      <h2>Plausibility &amp; ML Alerts</h2>
+      <ul id="alerts-list" class="feed-list">
+        <li class="empty">No active anomalies.</li>
+      </ul>
+    </section>
+
+    <section class="panel bsm-panel">
+      <h2>Recent BSM Stream (Latest 40)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sender</th>
+              <th>X (m)</th>
+              <th>Y (m)</th>
+              <th>Speed</th>
+              <th>RSSI</th>
+              <th>Type</th>
+              <th>Rate</th>
+              <th>ML Score</th>
+            </tr>
+          </thead>
+          <tbody id="bsm-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

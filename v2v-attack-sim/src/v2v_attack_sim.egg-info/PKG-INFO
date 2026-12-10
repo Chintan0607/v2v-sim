@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: v2v-attack-sim
+Version: 0.2.0
+Summary: End-to-end Vehicle-to-Vehicle (V2V) attack simulation, plausibility/ML IDS, and dataset generator
+Requires-Python: >=3.10
+Requires-Dist: fastapi>=0.110.0
+Requires-Dist: uvicorn[standard]>=0.29.0
+Requires-Dist: numpy>=1.26.0
+Requires-Dist: pandas>=2.0.0
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: scikit-learn>=1.4.0
+Requires-Dist: joblib>=1.3.0
+Requires-Dist: pytest>=8.0.0
+Provides-Extra: parquet
+Requires-Dist: pyarrow>=15.0.0; extra == "parquet"

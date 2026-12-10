@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "v2v-attack-sim"
+version = "0.2.0"
+description = "End-to-end Vehicle-to-Vehicle (V2V) attack simulation, plausibility/ML IDS, and dataset generator"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.29.0",
+    "numpy>=1.26.0",
+    "pandas>=2.0.0",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.4.0",
+    "joblib>=1.3.0",
+    "pytest>=8.0.0",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=15.0.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
